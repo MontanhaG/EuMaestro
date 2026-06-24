@@ -1,0 +1,1927 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EuMaestro · Tactical Board</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ── TOKENS ─────────────────────────────────────────────────── */
+:root {
+  --c-void:    #050508;
+  --c-base:    #0C0C14;
+  --c-surface: #11111C;
+  --c-raised:  #181826;
+  --c-card:    #1E1E30;
+  --c-lift:    #252538;
+
+  --c-cyan:    #00D4FF;
+  --c-cyan2:   #0099BB;
+  --c-gold:    #F5C518;
+  --c-gold2:   #C49A10;
+  --c-green:   #00FF88;
+  --c-red:     #FF3D57;
+  --c-amber:   #FF9A00;
+
+  --c-txt:     #E8E8F0;
+  --c-txt2:    #7A7A9A;
+  --c-txt3:    #44445A;
+
+  --border:    rgba(0,212,255,0.10);
+  --border2:   rgba(0,212,255,0.22);
+  --border3:   rgba(0,212,255,0.40);
+
+  --glow-cyan: 0 0 12px rgba(0,212,255,0.35), 0 0 30px rgba(0,212,255,0.12);
+  --glow-gold: 0 0 12px rgba(245,197,24,0.40), 0 0 28px rgba(245,197,24,0.12);
+
+  --r:  6px;
+  --r2: 10px;
+  --font-display: 'Rajdhani', sans-serif;
+  --font-body:    'Inter', sans-serif;
+}
+
+/* ── RESET ───────────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  height: 100%; overflow: hidden;
+  background: var(--c-void);
+  color: var(--c-txt);
+  font-family: var(--font-body);
+  font-size: 13px;
+}
+
+/* ── LAYOUT ──────────────────────────────────────────────────── */
+#app { display: grid; grid-template-rows: 52px 1fr; height: 100vh; }
+#main { display: grid; grid-template-columns: 210px 1fr 216px; overflow: hidden; min-height: 0; }
+
+/* ── HEADER ──────────────────────────────────────────────────── */
+header {
+  display: flex; align-items: center;
+  padding: 0 0 0 0;
+  background: var(--c-surface);
+  border-bottom: 1px solid var(--border);
+  position: relative; overflow: hidden;
+  flex-shrink: 0;
+}
+/* diagonal stripe signature */
+header::before {
+  content: '';
+  position: absolute; left: 0; top: 0; width: 260px; height: 100%;
+  background: linear-gradient(105deg, var(--c-cyan) 0%, var(--c-cyan2) 40%, transparent 65%);
+  clip-path: polygon(0 0, 220px 0, 180px 100%, 0 100%);
+  opacity: 0.12;
+}
+header::after {
+  content: '';
+  position: absolute; left: 0; top: 0; width: 4px; height: 100%;
+  background: var(--c-cyan);
+  box-shadow: var(--glow-cyan);
+}
+
+.hd-logo {
+  display: flex; align-items: center; gap: 10px;
+  padding: 0 20px 0 20px; flex-shrink: 0;
+}
+.hd-badge {
+  width: 32px; height: 32px; border-radius: 4px;
+  background: linear-gradient(135deg, var(--c-cyan) 0%, #0055AA 100%);
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-display); font-size: 11px; font-weight: 700;
+  color: #fff; letter-spacing: 0.05em;
+  box-shadow: var(--glow-cyan);
+  flex-shrink: 0;
+}
+.hd-title {
+  font-family: var(--font-display);
+  font-size: 17px; font-weight: 700;
+  letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--c-txt);
+  line-height: 1;
+}
+.hd-title em { color: var(--c-cyan); font-style: normal; }
+.hd-sub {
+  font-size: 9px; font-weight: 600; letter-spacing: 0.2em;
+  text-transform: uppercase; color: var(--c-txt3); margin-top: 2px;
+}
+
+/* mode tabs in header */
+.mode-tabs {
+  display: flex; gap: 0;
+  margin: 0 16px;
+  border: 1px solid var(--border2);
+  border-radius: var(--r); overflow: hidden;
+}
+.mtab {
+  padding: 6px 18px; font-size: 11px; font-weight: 600;
+  letter-spacing: 0.1em; text-transform: uppercase;
+  font-family: var(--font-display);
+  cursor: pointer; color: var(--c-txt2);
+  background: transparent; border: none;
+  transition: all 0.15s;
+}
+.mtab:hover { color: var(--c-txt); background: var(--c-lift); }
+.mtab.active {
+  background: var(--c-cyan); color: var(--c-void);
+  font-weight: 700;
+}
+
+.hbtns { margin-left: auto; display: flex; gap: 6px; align-items: center; padding-right: 16px; }
+.hbtn {
+  padding: 6px 12px; font-size: 10px; font-weight: 600;
+  letter-spacing: 0.08em; text-transform: uppercase;
+  font-family: var(--font-display);
+  border-radius: var(--r); cursor: pointer;
+  border: 1px solid var(--border2);
+  background: var(--c-raised); color: var(--c-txt2);
+  transition: all 0.15s; white-space: nowrap;
+}
+.hbtn:hover { border-color: var(--border3); color: var(--c-txt); background: var(--c-card); }
+.hbtn.gold {
+  border-color: rgba(245,197,24,0.4); color: var(--c-gold);
+  background: rgba(245,197,24,0.06);
+}
+.hbtn.gold:hover { background: rgba(245,197,24,0.12); box-shadow: var(--glow-gold); }
+
+/* ── SIDEBAR BASE ────────────────────────────────────────────── */
+.sidebar {
+  background: var(--c-surface);
+  overflow-y: auto; overflow-x: hidden;
+  padding: 14px 12px;
+  display: flex; flex-direction: column; gap: 14px;
+}
+.sidebar-left  { border-right: 1px solid var(--border); }
+.sidebar-right { border-left:  1px solid var(--border); }
+
+/* section label */
+.sb-label {
+  font-family: var(--font-display);
+  font-size: 10px; font-weight: 700;
+  letter-spacing: 0.18em; text-transform: uppercase;
+  color: var(--c-txt3); margin-bottom: 7px;
+  display: flex; align-items: center; gap: 6px;
+}
+.sb-label::after {
+  content: ''; flex: 1; height: 1px;
+  background: linear-gradient(90deg, var(--border2), transparent);
+}
+
+.divider { height: 1px; background: var(--border); margin: 0 -12px; }
+
+/* ── FORMATION GRID ──────────────────────────────────────────── */
+.f-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+.f-btn {
+  padding: 8px 4px; font-size: 12px; font-weight: 600;
+  font-family: var(--font-display); letter-spacing: 0.05em;
+  background: var(--c-raised); border: 1px solid var(--border);
+  border-radius: var(--r); cursor: pointer; color: var(--c-txt2);
+  text-align: center; transition: all 0.14s;
+}
+.f-btn:hover { border-color: var(--border3); color: var(--c-txt); background: var(--c-card); }
+.f-btn.active {
+  background: linear-gradient(135deg, rgba(0,212,255,0.18) 0%, rgba(0,212,255,0.06) 100%);
+  border-color: var(--c-cyan); color: var(--c-cyan);
+  box-shadow: 0 0 8px rgba(0,212,255,0.15);
+}
+/* Opponent formation buttons — same base, red accent */
+.f-btn-opp {
+  padding: 8px 4px; font-size: 12px; font-weight: 600;
+  font-family: var(--font-display); letter-spacing: 0.05em;
+  background: var(--c-raised); border: 1px solid var(--border);
+  border-radius: var(--r); cursor: pointer; color: var(--c-txt2);
+  text-align: center; transition: all 0.14s;
+}
+.f-btn-opp:hover { border-color: rgba(255,61,87,0.4); color: var(--c-txt); background: var(--c-card); }
+.f-btn-opp.active {
+  background: linear-gradient(135deg, rgba(255,61,87,0.18) 0%, rgba(255,61,87,0.06) 100%);
+  border-color: var(--c-red); color: var(--c-red);
+  box-shadow: 0 0 8px rgba(255,61,87,0.15);
+}
+
+/* ── BUTTONS ─────────────────────────────────────────────────── */
+.btn {
+  padding: 8px 12px; font-size: 11px; font-weight: 600;
+  font-family: var(--font-display); letter-spacing: 0.08em; text-transform: uppercase;
+  border-radius: var(--r); cursor: pointer;
+  border: 1px solid var(--border2); background: var(--c-raised); color: var(--c-txt2);
+  width: 100%; text-align: center; transition: all 0.14s;
+}
+.btn:hover { background: var(--c-card); color: var(--c-txt); border-color: var(--border3); }
+.btn.accent {
+  background: linear-gradient(135deg, var(--c-cyan) 0%, var(--c-cyan2) 100%);
+  color: var(--c-void); border-color: var(--c-cyan); font-weight: 700;
+  box-shadow: var(--glow-cyan);
+}
+.btn.accent:hover { filter: brightness(1.08); }
+.btn.danger { border-color: rgba(255,61,87,0.25); color: #FF6B7A; }
+.btn.danger:hover { background: rgba(255,61,87,0.08); border-color: rgba(255,61,87,0.45); }
+
+/* ── INPUTS ──────────────────────────────────────────────────── */
+input[type=text], input[type=number] {
+  background: var(--c-void); border: 1px solid var(--border);
+  border-radius: var(--r); padding: 7px 10px;
+  font-size: 12px; color: var(--c-txt);
+  outline: none; width: 100%; font-family: var(--font-body);
+  transition: border 0.14s;
+}
+input[type=text]:focus, input[type=number]:focus {
+  border-color: var(--c-cyan);
+  box-shadow: 0 0 0 2px rgba(0,212,255,0.10);
+}
+input[type=color] {
+  width: 30px; height: 30px; border: 1px solid var(--border2);
+  border-radius: var(--r); cursor: pointer; padding: 3px;
+  background: var(--c-raised);
+}
+.color-row { display: flex; align-items: center; gap: 9px; font-size: 11px; color: var(--c-txt2); font-family: var(--font-display); letter-spacing: 0.06em; text-transform: uppercase; }
+input[type=range] { flex: 1; accent-color: var(--c-cyan); height: 3px; }
+
+/* ── PLAYER EDIT (right panel) ───────────────────────────────── */
+#edit-section { display: flex; flex-direction: column; gap: 8px; }
+#edit-section.dim { opacity: 0.25; pointer-events: none; }
+#edit-avatar {
+  width: 52px; height: 52px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-display); font-size: 20px; font-weight: 700;
+  margin: 0 auto 2px; border: 2px solid var(--border2);
+}
+#edit-pos {
+  font-family: var(--font-display); font-size: 10px; font-weight: 600;
+  letter-spacing: 0.15em; text-transform: uppercase;
+  color: var(--c-txt2); text-align: center; margin-bottom: 4px;
+}
+.field-group { display: flex; flex-direction: column; gap: 4px; }
+.field-label {
+  font-family: var(--font-display); font-size: 10px; font-weight: 600;
+  letter-spacing: 0.12em; text-transform: uppercase; color: var(--c-txt3);
+}
+
+/* ── PLAYER LIST ─────────────────────────────────────────────── */
+#player-list { display: flex; flex-direction: column; gap: 2px; }
+.pl-item {
+  display: flex; align-items: center; gap: 8px;
+  padding: 5px 8px; border-radius: var(--r);
+  cursor: pointer; border: 1px solid transparent;
+  transition: all 0.12s;
+}
+.pl-item:hover { background: var(--c-raised); border-color: var(--border); }
+.pl-item.sel { background: var(--c-raised); border-color: var(--border2); }
+.pl-dot {
+  width: 24px; height: 24px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-display); font-size: 10px; font-weight: 700;
+  flex-shrink: 0;
+}
+.pl-name { font-size: 11px; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pl-pos { font-family: var(--font-display); font-size: 9px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--c-txt3); }
+
+/* ── TOOL BUTTONS (play mode) ────────────────────────────────── */
+#draw-toolbar { display: flex; flex-direction: column; gap: 4px; }
+.tool-btn {
+  display: flex; align-items: center; gap: 9px;
+  padding: 8px 10px; border-radius: var(--r);
+  border: 1px solid var(--border); background: var(--c-raised);
+  cursor: pointer; font-size: 11px; font-family: var(--font-display);
+  font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
+  color: var(--c-txt2); transition: all 0.13s;
+}
+.tool-btn:hover { border-color: var(--border2); color: var(--c-txt); background: var(--c-card); }
+.tool-btn.active { border-color: var(--c-cyan); color: var(--c-cyan); background: rgba(0,212,255,0.06); }
+.tool-icon { font-size: 14px; width: 16px; text-align: center; flex-shrink: 0; }
+
+/* ── ARROWS LIST ─────────────────────────────────────────────── */
+#arrows-list { display: flex; flex-direction: column; gap: 3px; max-height: 110px; overflow-y: auto; }
+.arr-item {
+  display: flex; align-items: center; gap: 7px;
+  padding: 4px 8px; border-radius: var(--r);
+  font-size: 11px; color: var(--c-txt2);
+  border: 1px solid transparent;
+}
+.arr-del { margin-left: auto; cursor: pointer; color: var(--c-txt3); font-size: 12px; }
+.arr-del:hover { color: var(--c-red); }
+
+/* ── KEYFRAME LIST ───────────────────────────────────────────── */
+#kf-list { display: flex; flex-direction: column; gap: 4px; max-height: 190px; overflow-y: auto; }
+.kf-item {
+  display: flex; align-items: center; gap: 7px;
+  padding: 7px 10px; border-radius: var(--r);
+  border: 1px solid var(--border); background: var(--c-raised);
+  cursor: pointer; transition: all 0.12s;
+}
+.kf-item:hover { border-color: var(--border2); }
+.kf-item.active {
+  border-color: var(--c-cyan); background: rgba(0,212,255,0.06);
+  box-shadow: 0 0 8px rgba(0,212,255,0.10);
+}
+.kf-num {
+  font-family: var(--font-display); font-size: 11px; font-weight: 700;
+  color: var(--c-cyan); width: 20px;
+}
+.kf-name { font-size: 11px; flex: 1; font-family: var(--font-display); font-weight: 600; letter-spacing: 0.04em; }
+.kf-del { font-size: 11px; color: var(--c-txt3); cursor: pointer; }
+.kf-del:hover { color: var(--c-red); }
+
+/* ── ANIM CONTROLS ───────────────────────────────────────────── */
+#anim-controls { display: flex; flex-direction: column; gap: 8px; }
+.anim-row { display: flex; align-items: center; gap: 8px; }
+.anim-row label { font-family: var(--font-display); font-size: 10px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--c-txt2); flex-shrink: 0; width: 72px; }
+.anim-val { font-family: var(--font-display); font-size: 11px; color: var(--c-cyan); min-width: 28px; text-align: right; }
+
+/* ── CANVAS AREA ─────────────────────────────────────────────── */
+#field-wrap {
+  display: flex; align-items: center; justify-content: center;
+  background: var(--c-void); overflow: hidden; position: relative;
+}
+/* scanlines ambient texture */
+#field-wrap::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: repeating-linear-gradient(0deg, transparent, transparent 3px, rgba(0,212,255,0.012) 3px, rgba(0,212,255,0.012) 4px);
+  pointer-events: none; z-index: 1;
+}
+/* vignette */
+#field-wrap::after {
+  content: '';
+  position: absolute; inset: 0;
+  background: radial-gradient(ellipse at center, transparent 52%, rgba(5,5,8,0.72) 100%);
+  pointer-events: none; z-index: 2;
+}
+#canvas { display: block; max-width: 100%; max-height: 100%; position: relative; z-index: 0; }
+
+/* ── PLAY BAR ────────────────────────────────────────────────── */
+#play-bar {
+  display: none; align-items: center; gap: 10px;
+  padding: 0 18px; height: 48px;
+  border-top: 1px solid var(--border);
+  background: var(--c-surface);
+}
+#play-bar.show { display: flex; }
+#pb-scrubber { flex: 1; accent-color: var(--c-cyan); }
+.pb-btn {
+  width: 34px; height: 34px; border-radius: 50%;
+  border: 1px solid var(--border2); background: var(--c-raised);
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+  font-size: 12px; color: var(--c-txt); flex-shrink: 0;
+  transition: all 0.13s;
+}
+.pb-btn:hover { border-color: var(--border3); background: var(--c-card); box-shadow: var(--glow-cyan); color: var(--c-cyan); }
+#pb-time { font-family: var(--font-display); font-size: 12px; color: var(--c-cyan); min-width: 44px; text-align: center; letter-spacing: 0.08em; }
+
+/* ── TOAST ───────────────────────────────────────────────────── */
+#toast {
+  position: fixed; bottom: 22px; left: 50%;
+  transform: translateX(-50%) translateY(10px);
+  background: var(--c-cyan); color: var(--c-void);
+  padding: 8px 20px; border-radius: 20px;
+  font-family: var(--font-display); font-size: 12px; font-weight: 700;
+  letter-spacing: 0.08em; text-transform: uppercase;
+  opacity: 0; transition: all 0.2s; pointer-events: none; z-index: 300;
+  box-shadow: var(--glow-cyan);
+}
+#toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* ── SCROLL ──────────────────────────────────────────────────── */
+::-webkit-scrollbar { width: 3px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+
+/* ── LABELS (text annotations) ──────────────────────────── */
+/* drawn on canvas, no CSS needed */
+
+/* ── ZONES ───────────────────────────────────────────────── */
+/* drawn on canvas */
+
+/* ── PLAYS LIBRARY ───────────────────────────────────────── */
+#plays-panel { display:flex; flex-direction:column; gap:8px; }
+#plays-list { display:flex; flex-direction:column; gap:4px; max-height:220px; overflow-y:auto; }
+.play-item {
+  display:flex; align-items:center; gap:8px;
+  padding:7px 10px; border-radius:var(--r);
+  border:1px solid var(--border); background:var(--c-raised);
+  cursor:pointer; transition:all 0.12s;
+}
+.play-item:hover { border-color:var(--border2); background:var(--c-card); }
+.play-item.active { border-color:var(--c-cyan); background:rgba(0,212,255,0.06); }
+.play-icon { font-size:16px; flex-shrink:0; }
+.play-info { flex:1; min-width:0; }
+.play-name { font-family:var(--font-display); font-size:12px; font-weight:600; letter-spacing:0.04em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.play-meta { font-size:10px; color:var(--c-txt2); font-family:var(--font-display); letter-spacing:0.06em; text-transform:uppercase; margin-top:1px; }
+.play-del { color:var(--c-txt3); cursor:pointer; font-size:12px; flex-shrink:0; }
+.play-del:hover { color:var(--c-red); }
+.plays-empty { font-size:11px; color:var(--c-txt2); font-family:var(--font-display); letter-spacing:0.04em; padding:8px 0; }
+
+/* ── CONNECTIONS ─────────────────────────────────────────── */
+/* drawn on canvas */
+
+/* ── TOOL SECTION HEADER ─────────────────────────────────── */
+.tool-section { display:flex; flex-direction:column; gap:5px; }
+
+/* ── COLOR SWATCHES for zones ────────────────────────────── */
+.swatch-row { display:flex; gap:5px; flex-wrap:wrap; }
+.swatch { width:22px; height:22px; border-radius:4px; cursor:pointer; border:2px solid transparent; transition:all 0.12s; flex-shrink:0; }
+.swatch.active { border-color:#fff; transform:scale(1.15); }
+
+/* ── ZONE SHAPE BTNS ─────────────────────────────────────── */
+.shape-btns { display:flex; gap:5px; }
+.shape-btn { flex:1; padding:6px 4px; font-size:10px; font-weight:600; font-family:var(--font-display); letter-spacing:0.06em; text-transform:uppercase; border-radius:var(--r); border:1px solid var(--border); background:var(--c-raised); color:var(--c-txt2); cursor:pointer; text-align:center; transition:all 0.12s; }
+.shape-btn:hover { border-color:var(--border2); color:var(--c-txt); }
+.shape-btn.active { border-color:var(--c-cyan); color:var(--c-cyan); background:rgba(0,212,255,0.07); }
+
+/* ── PLAY NAME INPUT ─────────────────────────────────────── */
+.play-save-row { display:flex; gap:6px; }
+.play-save-row input { flex:1; }
+.play-save-row button { flex-shrink:0; padding:7px 10px; }
+
+</style>
+</head>
+<body>
+<div id="app">
+
+  <header>
+    <div class="hd-logo">
+      <div class="hd-badge">EM</div>
+      <div>
+        <div class="hd-title">Eu<em>Maestro</em></div>
+        <div class="hd-sub">Tactical Board</div>
+      </div>
+    </div>
+
+    <div class="mode-tabs">
+      <button class="mtab active" data-mode="lineup">Escalação</button>
+      <button class="mtab" data-mode="play">Jogadas</button>
+    </div>
+
+    <div class="hbtns">
+      <button class="hbtn" id="btn-export-png">⬇ PNG</button>
+      <button class="hbtn gold" id="btn-export-gif">⬇ GIF</button>
+      <button class="hbtn" id="btn-share">🔗 Link</button>
+    </div>
+  </header>
+
+  <div id="main">
+
+    <!-- ── LEFT SIDEBAR ── -->
+    <div class="sidebar sidebar-left" id="left-sidebar">
+
+      <div id="ls-lineup">
+        <div>
+          <div class="sb-label">Formação</div>
+          <div class="f-grid">
+            <button class="f-btn active" data-f="4-4-2">4-4-2</button>
+            <button class="f-btn" data-f="4-3-3">4-3-3</button>
+            <button class="f-btn" data-f="4-2-3-1">4-2-3-1</button>
+            <button class="f-btn" data-f="3-5-2">3-5-2</button>
+            <button class="f-btn" data-f="3-4-3">3-4-3</button>
+            <button class="f-btn" data-f="5-3-2">5-3-2</button>
+            <button class="f-btn" data-f="4-1-4-1">4-1-4-1</button>
+            <button class="f-btn" data-f="5-4-1">5-4-1</button>
+          </div>
+        </div>
+        <div class="divider"></div>
+        <div>
+          <div class="sb-label">Cores</div>
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            <div class="color-row"><input type="color" id="colorTeam" value="#3ecf82"><span>Camisa</span></div>
+            <div class="color-row"><input type="color" id="colorOpp" value="#e84040"><span>Adversário</span></div>
+          </div>
+        </div>
+        <div class="divider"></div>
+        <div>
+          <div class="sb-label">Nome do Time</div>
+          <input type="text" id="teamName" value="Meu Time" maxlength="20">
+        </div>
+        <div class="divider"></div>
+        <div>
+          <div class="sb-label">Formação Adversário</div>
+          <div class="f-grid" id="opp-formation-grid" style="display:none;">
+            <button class="f-btn-opp active" data-f="4-4-2">4-4-2</button>
+            <button class="f-btn-opp" data-f="4-3-3">4-3-3</button>
+            <button class="f-btn-opp" data-f="4-2-3-1">4-2-3-1</button>
+            <button class="f-btn-opp" data-f="3-5-2">3-5-2</button>
+            <button class="f-btn-opp" data-f="3-4-3">3-4-3</button>
+            <button class="f-btn-opp" data-f="5-3-2">5-3-2</button>
+            <button class="f-btn-opp" data-f="4-1-4-1">4-1-4-1</button>
+            <button class="f-btn-opp" data-f="5-4-1">5-4-1</button>
+          </div>
+          <div id="opp-hint" style="font-size:11px;color:var(--c-txt2);font-family:var(--font-display);letter-spacing:0.04em;">Mostre o adversário para escolher a formação.</div>
+        </div>
+        <div class="divider"></div>
+        <div style="display:flex;flex-direction:column;gap:5px;">
+          <button class="btn" id="btn-show-opp">👥 Mostrar adversário</button>
+          <button class="btn danger" id="btn-reset">↺ Resetar</button>
+        </div>
+      </div>
+
+      <div id="ls-play" style="display:none;">
+        <div>
+          <div class="sb-label">Ferramentas</div>
+          <div id="draw-toolbar">
+            <div class="tool-btn active" data-tool="select"><span class="tool-icon">↖</span>Selecionar</div>
+            <div class="tool-btn" data-tool="ball"><span class="tool-icon">⚽</span>Posicionar bola</div>
+            <div class="tool-btn" data-tool="arrow-pass"><span class="tool-icon" style="color:var(--c-cyan)">→</span>Passe</div>
+            <div class="tool-btn" data-tool="arrow-run"><span class="tool-icon" style="color:var(--c-amber)">⤳</span>Corrida</div>
+            <div class="tool-btn" data-tool="arrow-shot"><span class="tool-icon" style="color:var(--c-red)">⚡</span>Chute</div>
+            <div class="tool-btn" data-tool="label"><span class="tool-icon" style="color:#fff">T</span>Anotação</div>
+            <div class="tool-btn" data-tool="zone-rect"><span class="tool-icon" style="color:var(--c-gold)">▭</span>Zona retang.</div>
+            <div class="tool-btn" data-tool="zone-circle"><span class="tool-icon" style="color:var(--c-gold)">◯</span>Zona círculo</div>
+            <div class="tool-btn" data-tool="connect"><span class="tool-icon" style="color:#b388ff">⟷</span>Conexão</div>
+          </div>
+          <div style="margin-top:6px;" id="zone-color-section">
+            <div class="field-label" style="margin-bottom:5px;">Cor da zona / conexão</div>
+            <div class="swatch-row" id="zone-swatches">
+              <div class="swatch active" data-color="rgba(0,212,255,0.18)" style="background:#00D4FF;" title="Ciano"></div>
+              <div class="swatch" data-color="rgba(245,197,24,0.20)" style="background:#F5C518;" title="Ouro"></div>
+              <div class="swatch" data-color="rgba(255,61,87,0.20)" style="background:#FF3D57;" title="Vermelho"></div>
+              <div class="swatch" data-color="rgba(0,255,136,0.18)" style="background:#00FF88;" title="Verde"></div>
+              <div class="swatch" data-color="rgba(179,136,255,0.20)" style="background:#b388ff;" title="Roxo"></div>
+              <div class="swatch" data-color="rgba(255,154,0,0.20)" style="background:#FF9A00;" title="Laranja"></div>
+            </div>
+          </div>
+        </div>
+        <div class="divider"></div>
+        <div>
+          <div class="sb-label">Setas neste frame</div>
+          <div id="arrows-list"></div>
+          <div style="margin-top:6px;">
+            <button class="btn danger" id="btn-clear-arrows">Limpar anotações</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ── CANVAS ── -->
+    <div id="field-wrap">
+      <canvas id="canvas"></canvas>
+    </div>
+
+    <!-- ── RIGHT SIDEBAR ── -->
+    <div class="sidebar sidebar-right" id="right-sidebar">
+
+      <div id="rs-lineup">
+        <div>
+          <div class="sb-label">Jogador</div>
+          <div id="edit-section" class="dim">
+            <div id="edit-avatar">1</div>
+            <div id="edit-pos">Goleiro</div>
+            <div class="field-group">
+              <div class="field-label">Nome</div>
+              <input type="text" id="edit-name" maxlength="15" placeholder="Nome">
+            </div>
+            <div class="field-group">
+              <div class="field-label">Número</div>
+              <input type="number" id="edit-num" min="1" max="99" placeholder="Nº" style="width:60px;">
+            </div>
+            <button class="btn accent" id="btn-apply">Confirmar</button>
+          </div>
+          <div id="edit-hint" style="font-size:11px;color:var(--c-txt2);margin-top:6px;line-height:1.5;">Clique em um jogador para editar.</div>
+        </div>
+        <div class="divider"></div>
+        <div>
+          <div class="sb-label">Equipe</div>
+          <div id="player-list"></div>
+        </div>
+      </div>
+
+      <div id="rs-play" style="display:none;">
+        <div>
+          <div class="sb-label">Keyframes</div>
+          <div id="timeline-wrap">
+            <div id="kf-list"></div>
+            <button class="btn accent" id="btn-add-kf" style="margin-top:6px;">+ Capturar Frame</button>
+          </div>
+        </div>
+        <div class="divider"></div>
+        <div id="anim-controls">
+          <div class="sb-label">Animação</div>
+          <div class="anim-row">
+            <label>Duração</label>
+            <input type="range" id="anim-duration" min="1" max="10" value="4" step="0.5">
+            <span class="anim-val" id="dur-val">4s</span>
+          </div>
+          <div class="anim-row">
+            <label>FPS GIF</label>
+            <input type="range" id="gif-fps" min="8" max="24" value="15" step="1">
+            <span class="anim-val" id="fps-val">15</span>
+          </div>
+          <div style="margin-top:4px;display:flex;flex-direction:column;gap:5px;">
+            <button class="btn accent" id="btn-play">▶ Reproduzir</button>
+            <button class="btn" id="btn-stop" style="display:none;">■ Parar</button>
+          </div>
+        </div>
+        <div class="divider"></div>
+        <div id="plays-panel">
+          <div class="sb-label">Biblioteca de Jogadas</div>
+          <div class="play-save-row">
+            <input type="text" id="play-name-input" placeholder="Nome da jogada" maxlength="24">
+            <button class="btn accent" id="btn-save-play" style="width:auto;padding:7px 10px;font-size:11px;">Salvar</button>
+          </div>
+          <div id="plays-list"><div class="plays-empty">Nenhuma jogada salva.</div></div>
+        </div>
+        <div class="divider"></div>
+        <div style="font-size:11px;color:var(--c-txt2);line-height:1.7;font-family:var(--font-display);letter-spacing:0.03em;">
+          <strong style="color:var(--c-txt);display:block;margin-bottom:5px;text-transform:uppercase;letter-spacing:0.1em;font-size:10px;">Como usar</strong>
+          1. Monte a escalação<br>
+          2. Posicione jogadores e bola<br>
+          3. Capture frames da jogada<br>
+          4. Salve com um nome<br>
+          5. Reproduza ou exporte GIF
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <div id="play-bar">
+    <button class="pb-btn" id="pb-play">▶</button>
+    <input type="range" id="pb-scrubber" min="0" max="100" value="0" step="1">
+    <span id="pb-time">0.0s</span>
+    <button class="pb-btn" id="pb-stop">■</button>
+  </div>
+
+</div>
+
+<div id="toast"></div>
+<canvas id="export-canvas" style="display:none;"></canvas>
+
+<script>
+// ===================== STATE =====================
+let W, H, PAD, FW, FH;
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+
+// Labels: {rx,ry,text,color}
+let labels = [];
+let labelEditing = null; // index or null
+
+// Zones: {type:'rect'|'circle', rx1,ry1,rx2,ry2, color}
+let zones = [];
+let zoneDrawing = null;
+
+// Connections: {rx1,ry1,rx2,ry2,color}  (player-to-player lines)
+let connections = [];
+let connDrawing = null;
+
+// Active zone/label color
+let activeZoneColor = 'rgba(0,212,255,0.18)';
+
+// Plays library: [{name, formation, oppFormation, players, oppPlayers, ball, keyframes, arrows, zones, connections, labels}]
+let playsLibrary = [];
+let activePLayIdx = -1;
+
+let mode = 'lineup'; // 'lineup' | 'play'
+let currentTool = 'select';
+let teamColor = '#3ecf82';
+let oppColor = '#e84040';
+let showOpp = false;
+let oppFormation = '4-4-2';
+let currentFormation = '4-4-2';
+let players = [];
+let oppPlayers = [];
+let selectedIdx = null;
+
+// Ball
+let ball = { rx: 0.5, ry: 0.5, visible: false };
+
+// Arrows: {type, x1,y1,x2,y2}  (absolute canvas coords stored as ratios)
+// Each keyframe stores its own arrows
+let currentArrows = [];
+let arrowDrawing = null; // in-progress arrow
+
+// Keyframes
+let keyframes = []; // [{players: deepcopy, ball: copy, arrows: copy}]
+let currentKF = -1;
+
+// Animation
+let animPlaying = false;
+let animRAF = null;
+let animStartTime = null;
+let animDuration = 4000;
+let gifFps = 15;
+
+// Drag
+let dragging = null, dragOffX = 0, dragOffY = 0;
+let isDragging = false;
+let mouseDownTime = 0, mouseDownPlayer = null;
+let mouseDownPos = null;
+
+// ===================== FORMATIONS =====================
+const FORMATIONS = {
+  '4-4-2':   [[.5,.93],[.15,.77],[.38,.77],[.62,.77],[.85,.77],[.15,.54],[.38,.54],[.62,.54],[.85,.54],[.35,.2],[.65,.2]],
+  '4-3-3':   [[.5,.93],[.15,.77],[.38,.77],[.62,.77],[.85,.77],[.25,.52],[.5,.52],[.75,.52],[.2,.15],[.5,.15],[.8,.15]],
+  '4-2-3-1': [[.5,.93],[.15,.77],[.38,.77],[.62,.77],[.85,.77],[.33,.62],[.67,.62],[.2,.4],[.5,.4],[.8,.4],[.5,.15]],
+  '3-5-2':   [[.5,.93],[.25,.77],[.5,.77],[.75,.77],[.1,.52],[.3,.52],[.5,.52],[.7,.52],[.9,.52],[.35,.2],[.65,.2]],
+  '3-4-3':   [[.5,.93],[.25,.77],[.5,.77],[.75,.77],[.15,.52],[.4,.52],[.6,.52],[.85,.52],[.2,.18],[.5,.18],[.8,.18]],
+  '5-3-2':   [[.5,.93],[.1,.77],[.28,.77],[.5,.77],[.72,.77],[.9,.77],[.25,.52],[.5,.52],[.75,.52],[.35,.2],[.65,.2]],
+  '4-1-4-1': [[.5,.93],[.15,.77],[.38,.77],[.62,.77],[.85,.77],[.5,.63],[.15,.45],[.38,.45],[.62,.45],[.85,.45],[.5,.15]],
+  '5-4-1':   [[.5,.93],[.1,.77],[.28,.77],[.5,.77],[.72,.77],[.9,.77],[.15,.52],[.38,.52],[.62,.52],[.85,.52],[.5,.18]],
+};
+const POS_LABELS = ['Goleiro','Lat D','Zagueiro','Zagueiro','Lat E','Volante','Meia C','Meia E','Meia D','Centroav','Ponta','Ala','Ala','Vol','Zag','Lat','MC','ME','MD'];
+const DEF_NAMES =  ['Goleiro','Lat D','Zagueiro','Zagueiro','Lat E','Volante','Meia C','Meia E','Meia D','Centroav','Ponta','Ala','Ala','Vol','Zag','Lat','MC','ME','MD'];
+
+const ARROW_STYLES = {
+  'arrow-pass': { color:'#3ecf82', dash:[], label:'Passe', width:2.5 },
+  'arrow-run':  { color:'#f5a623', dash:[6,4], label:'Corrida', width:2 },
+  'arrow-shot': { color:'#e84040', dash:[], label:'Chute', width:3 },
+};
+
+// ===================== UTILS =====================
+function px(rx) { return PAD + rx * FW; }
+function py(ry) { return PAD + ry * FH; }
+function toRX(x) { return (x - PAD) / FW; }
+function toRY(y) { return (y - PAD) / FH; }
+function lum(hex) {
+  const r=parseInt(hex.slice(1,3),16),g=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16);
+  return 0.299*r+0.587*g+0.114*b;
+}
+function deepCopy(o) { return JSON.parse(JSON.stringify(o)); }
+function getR() { return Math.max(10, Math.round(Math.min(FW,FH)*0.033)); }
+
+// ===================== INIT =====================
+function initPlayers(formation) {
+  const pos = FORMATIONS[formation];
+  players = pos.map((p,i) => ({ rx:p[0], ry:p[1], name:DEF_NAMES[i]||('J'+(i+1)), number:String(i+1), isGK:i===0 }));
+}
+function initOppPlayers(formation) {
+  const pos = FORMATIONS[formation];
+  oppPlayers = pos.map((p,i) => ({ rx:p[0], ry:1-p[1], name:DEF_NAMES[i]||('J'+(i+1)), number:String(i+1), isGK:i===0 }));
+}
+
+// ===================== RESIZE =====================
+function resize() {
+  const wrap = document.getElementById('field-wrap');
+  const ww = wrap.clientWidth, wh = wrap.clientHeight;
+  const ratio = 0.68;
+  let cw, ch;
+  if (ww/wh > ratio) { ch = wh*0.95; cw = ch*ratio; }
+  else { cw = ww*0.95; ch = cw/ratio; }
+  canvas.width = Math.round(cw);
+  canvas.height = Math.round(ch);
+  W = canvas.width; H = canvas.height;
+  PAD = Math.round(W*0.045);
+  FW = W-PAD*2; FH = H-PAD*2;
+  render();
+}
+
+// ===================== DRAW FIELD =====================
+function drawField(c) {
+  c = c || ctx;
+  c.clearRect(0,0,W,H);
+
+  // --- grass base with subtle gradient ---
+  const grassGrad = c.createLinearGradient(PAD, PAD, PAD, PAD+FH);
+  grassGrad.addColorStop(0,   '#1a4a2a');
+  grassGrad.addColorStop(0.5, '#1f5530');
+  grassGrad.addColorStop(1,   '#1a4a2a');
+  c.fillStyle = grassGrad;
+  c.beginPath(); c.roundRect(PAD,PAD,FW,FH,4); c.fill();
+
+  // --- alternating stripes ---
+  const sw = FW/12;
+  c.fillStyle = 'rgba(0,0,0,0.08)';
+  for(let i=0;i<12;i+=2) c.fillRect(PAD+i*sw, PAD, sw, FH);
+
+  // --- neon line style ---
+  const lw = Math.max(1, W*0.0025);
+  function setLine(alpha) {
+    c.strokeStyle = `rgba(0,212,255,${alpha})`;
+    c.lineWidth = lw;
+    c.shadowColor = 'rgba(0,212,255,0.45)';
+    c.shadowBlur = 4;
+  }
+  function clearShadow() { c.shadowBlur = 0; c.shadowColor = 'transparent'; }
+
+  setLine(0.55);
+  c.strokeRect(PAD,PAD,FW,FH);
+  c.beginPath(); c.moveTo(PAD,H/2); c.lineTo(PAD+FW,H/2); c.stroke();
+
+  const cr = FW*0.13;
+  c.beginPath(); c.arc(W/2,H/2,cr,0,Math.PI*2); c.stroke();
+
+  c.fillStyle='rgba(0,212,255,0.7)';
+  c.shadowColor='rgba(0,212,255,0.8)'; c.shadowBlur=6;
+  c.beginPath(); c.arc(W/2,H/2,3,0,Math.PI*2); c.fill();
+  clearShadow();
+
+  function drawPA(top) {
+    const paW=FW*0.55,paH=FH*0.16,gaW=FW*0.28,gaH=FH*0.08;
+    const paX=PAD+(FW-paW)/2,gaX=PAD+(FW-gaW)/2;
+    const paY=top?PAD:PAD+FH-paH, gaY=top?PAD:PAD+FH-gaH;
+    const goalW=FW*0.15,goalH=FH*0.025,goalX=PAD+(FW-goalW)/2;
+    const goalY=top?PAD-goalH:PAD+FH;
+
+    setLine(0.45);
+    c.strokeRect(paX,paY,paW,paH);
+    c.strokeRect(gaX,gaY,gaW,gaH);
+
+    // goal with gold tint
+    c.strokeStyle='rgba(245,197,24,0.5)';
+    c.shadowColor='rgba(245,197,24,0.4)'; c.shadowBlur=5;
+    c.strokeRect(goalX,goalY,goalW,goalH);
+    clearShadow();
+
+    const spotY=top?PAD+FH*0.11:PAD+FH*0.89;
+    c.fillStyle='rgba(0,212,255,0.6)';
+    c.shadowColor='rgba(0,212,255,0.6)'; c.shadowBlur=5;
+    c.beginPath(); c.arc(W/2,spotY,2.5,0,Math.PI*2); c.fill();
+    clearShadow();
+
+    setLine(0.35);
+    c.save();
+    c.beginPath();
+    if(top){ c.rect(PAD,PAD+paH,FW,FH); } else { c.rect(PAD,PAD,FW,FH-paH); }
+    c.clip();
+    c.beginPath(); c.arc(W/2,spotY,cr,0,Math.PI*2); c.stroke();
+    c.restore();
+    clearShadow();
+  }
+  drawPA(true); drawPA(false);
+
+  setLine(0.35);
+  const cornR=FW*0.018;
+  [[PAD,PAD,0,Math.PI/2],[PAD+FW,PAD,Math.PI/2,Math.PI],[PAD,PAD+FH,Math.PI*1.5,Math.PI*2],[PAD+FW,PAD+FH,Math.PI,Math.PI*1.5]].forEach(([cx,cy,sa,ea])=>{
+    c.beginPath(); c.arc(cx,cy,cornR,sa,ea); c.stroke();
+  });
+  clearShadow();
+}
+
+// ===================== DRAW PLAYER =====================
+function drawPlayer(p, color, isSelected, c) {
+  c = c || ctx;
+  const x=px(p.rx), y=py(p.ry), r=getR();
+  const col = p.isGK ? '#F5A623' : color;
+  const textC = lum(col)>145 ? '#0a0a0a' : '#fff';
+
+  // selection ring with glow
+  if(isSelected) {
+    c.save();
+    c.beginPath(); c.arc(x,y,r+6,0,Math.PI*2);
+    c.strokeStyle='#00D4FF'; c.lineWidth=2;
+    c.shadowColor='rgba(0,212,255,0.8)'; c.shadowBlur=10;
+    c.stroke();
+    c.restore();
+  }
+
+  // outer glow ring
+  c.save();
+  c.beginPath(); c.arc(x,y,r,0,Math.PI*2);
+  c.shadowColor = p.isGK ? 'rgba(245,166,35,0.6)' : 'rgba(0,0,0,0.6)';
+  c.shadowBlur = 8;
+  c.fillStyle = col;
+  c.fill();
+  c.restore();
+
+  // gradient fill for 3D look
+  const grad = c.createRadialGradient(x-r*0.3, y-r*0.3, r*0.1, x, y, r);
+  grad.addColorStop(0, 'rgba(255,255,255,0.28)');
+  grad.addColorStop(1, 'rgba(0,0,0,0.18)');
+  c.save();
+  c.beginPath(); c.arc(x,y,r,0,Math.PI*2);
+  c.fillStyle=grad; c.fill();
+  c.restore();
+
+  // border
+  c.strokeStyle = isSelected ? '#00D4FF' : 'rgba(255,255,255,0.35)';
+  c.lineWidth = isSelected ? 1.8 : 1;
+  c.beginPath(); c.arc(x,y,r,0,Math.PI*2); c.stroke();
+
+  // number — Rajdhani style (use canvas font)
+  c.fillStyle = textC;
+  c.font = `bold ${Math.max(9,r*0.65)}px 'Rajdhani',sans-serif`;
+  c.textAlign='center'; c.textBaseline='middle';
+  c.fillText(p.number, x, y+1);
+
+  // name tag below
+  const short = p.name.length>9 ? p.name.slice(0,9) : p.name;
+  const tagW = Math.max(r*2, short.length*5.5+8);
+  const tagH = 12; const tagY = y+r+3;
+  c.fillStyle='rgba(5,5,8,0.78)';
+  c.beginPath(); c.roundRect(x-tagW/2, tagY, tagW, tagH, 2); c.fill();
+  c.fillStyle='#E8E8F0';
+  c.font=`600 ${Math.max(7,r*0.52)}px 'Rajdhani',sans-serif`;
+  c.textAlign='center'; c.textBaseline='middle';
+  c.fillText(short.toUpperCase(), x, tagY+tagH/2+0.5);
+}
+
+// ===================== DRAW BALL =====================
+function drawBall(bx, by, c) {
+  c = c || ctx;
+  const r = getR()*0.55;
+  c.save();
+  c.shadowColor='rgba(0,0,0,0.6)'; c.shadowBlur=6;
+  c.fillStyle='#fff'; c.beginPath(); c.arc(bx,by,r,0,Math.PI*2); c.fill();
+  c.restore();
+  c.strokeStyle='#222'; c.lineWidth=1;
+  c.beginPath(); c.arc(bx,by,r,0,Math.PI*2); c.stroke();
+  // pentagono simplificado
+  c.fillStyle='#222';
+  [[0,-r*0.45],[r*0.43,r*0.13],[-r*0.43,r*0.13]].forEach(([dx,dy])=>{
+    c.beginPath(); c.arc(bx+dx,by+dy,r*0.18,0,Math.PI*2); c.fill();
+  });
+}
+
+// ===================== DRAW ARROW =====================
+function drawArrow(arr, c, alpha) {
+  c = c || ctx;
+  alpha = alpha !== undefined ? alpha : 1;
+  const st = ARROW_STYLES[arr.type] || ARROW_STYLES['arrow-pass'];
+  const x1=px(arr.rx1),y1=py(arr.ry1),x2=px(arr.rx2),y2=py(arr.ry2);
+  const dx=x2-x1, dy=y2-y1, len=Math.sqrt(dx*dx+dy*dy);
+  if(len<5) return;
+  c.save();
+  c.globalAlpha=alpha;
+  c.strokeStyle=st.color; c.lineWidth=st.width;
+  c.setLineDash(st.dash);
+  c.beginPath(); c.moveTo(x1,y1); c.lineTo(x2,y2); c.stroke();
+  // arrowhead
+  c.setLineDash([]);
+  const angle=Math.atan2(dy,dx);
+  const hs=10;
+  c.beginPath();
+  c.moveTo(x2,y2);
+  c.lineTo(x2-hs*Math.cos(angle-0.4),y2-hs*Math.sin(angle-0.4));
+  c.lineTo(x2-hs*Math.cos(angle+0.4),y2-hs*Math.sin(angle+0.4));
+  c.closePath();
+  c.fillStyle=st.color; c.fill();
+  c.restore();
+}
+
+// ===================== DRAW ZONE =====================
+function drawZone(z, c, alpha) {
+  c = c || ctx;
+  alpha = alpha !== undefined ? alpha : 1;
+  const x1=px(z.rx1),y1=py(z.ry1),x2=px(z.rx2),y2=py(z.ry2);
+  const col = z.color || 'rgba(0,212,255,0.18)';
+  // parse rgba to get rgb for stroke
+  const strokeCol = col.replace(/[\d.]+\)$/, '0.7)');
+  c.save();
+  c.globalAlpha = alpha;
+  c.fillStyle = col;
+  c.strokeStyle = strokeCol;
+  c.lineWidth = 1.5;
+  c.setLineDash([5,4]);
+  if(z.type==='circle') {
+    const cx=(x1+x2)/2, cy=(y1+y2)/2;
+    const rx=Math.abs(x2-x1)/2, ry=Math.abs(y2-y1)/2;
+    c.beginPath(); c.ellipse(cx,cy,rx,ry,0,0,Math.PI*2);
+    c.fill(); c.stroke();
+  } else {
+    const rx=Math.min(x1,x2), ry=Math.min(y1,y2);
+    const rw=Math.abs(x2-x1), rh=Math.abs(y2-y1);
+    c.beginPath(); c.roundRect(rx,ry,rw,rh,4);
+    c.fill(); c.stroke();
+  }
+  c.setLineDash([]);
+  c.restore();
+}
+
+// ===================== DRAW LABEL =====================
+function drawLabel(lbl, idx, c) {
+  c = c || ctx;
+  const x=px(lbl.rx), y=py(lbl.ry);
+  const fs = Math.max(10, Math.min(14, FW*0.028));
+  c.font = `700 ${fs}px 'Rajdhani',sans-serif`;
+  const tw = c.measureText(lbl.text).width;
+  const pad=6, bh=fs+8;
+  // background pill
+  c.fillStyle='rgba(5,5,10,0.82)';
+  c.beginPath(); c.roundRect(x-tw/2-pad, y-bh/2, tw+pad*2, bh, 3); c.fill();
+  // border
+  c.strokeStyle = lbl.color || '#00D4FF';
+  c.lineWidth=1; c.strokeRect(x-tw/2-pad+0.5, y-bh/2+0.5, tw+pad*2-1, bh-1);
+  // text
+  c.fillStyle = lbl.color || '#00D4FF';
+  c.textAlign='center'; c.textBaseline='middle';
+  c.fillText(lbl.text, x, y+1);
+  // drag handle dot
+  if(idx===selectedLabelIdx) {
+    c.fillStyle='#fff';
+    c.beginPath(); c.arc(x+tw/2+pad+4, y, 3, 0, Math.PI*2); c.fill();
+  }
+}
+
+// ===================== DRAW CONNECTION =====================
+function drawConnection(conn, c, alpha) {
+  c = c || ctx;
+  alpha = alpha !== undefined ? alpha : 1;
+  const x1=px(conn.rx1),y1=py(conn.ry1),x2=px(conn.rx2),y2=py(conn.ry2);
+  const col = conn.color || '#b388ff';
+  c.save();
+  c.globalAlpha=alpha;
+  c.strokeStyle=col; c.lineWidth=2;
+  c.setLineDash([4,3]);
+  c.shadowColor=col; c.shadowBlur=5;
+  c.beginPath(); c.moveTo(x1,y1); c.lineTo(x2,y2); c.stroke();
+  c.setLineDash([]); c.shadowBlur=0;
+  // end dots
+  c.fillStyle=col;
+  c.beginPath(); c.arc(x1,y1,3,0,Math.PI*2); c.fill();
+  c.beginPath(); c.arc(x2,y2,3,0,Math.PI*2); c.fill();
+  c.restore();
+}
+
+// ===================== RENDER =====================
+let selectedLabelIdx = null;
+function render(interpPlayers, interpBall, interpArrows, c) {
+  c = c || ctx;
+  drawField(c);
+  const plist = interpPlayers || players;
+  const bl = interpBall || ball;
+  const arrows = interpArrows || currentArrows;
+  // zones below players
+  zones.forEach(z=>drawZone(z,c,1));
+  if(zoneDrawing) drawZone(zoneDrawing,c,0.6);
+  // connections
+  connections.forEach(cn=>drawConnection(cn,c,1));
+  if(connDrawing) drawConnection(connDrawing,c,0.6);
+  if(showOpp) oppPlayers.forEach((p,i)=>{
+    const isSel = dragging==='opp:'+i;
+    drawPlayer(p,oppColor,isSel,c);
+  });
+  plist.forEach((p,i)=>drawPlayer(p,teamColor,i===selectedIdx,c));
+  if(bl.visible) drawBall(px(bl.rx),py(bl.ry),c);
+  arrows.forEach(a=>drawArrow(a,c,1));
+  if(arrowDrawing) drawArrow(arrowDrawing,c,0.7);
+  // labels on top
+  labels.forEach((lbl,i)=>drawLabel(lbl,i,c));
+}
+
+// ===================== INTERPOLATION =====================
+function lerpPlayer(a,b,t) {
+  return { rx:a.rx+(b.rx-a.rx)*t, ry:a.ry+(b.ry-a.ry)*t, name:a.name, number:a.number, isGK:a.isGK };
+}
+function lerp(a,b,t){ return a+(b-a)*t; }
+function easeInOut(t){ return t<0.5?2*t*t:1-Math.pow(-2*t+2,2)/2; }
+
+function getInterpolatedFrame(t) {
+  if(keyframes.length===0) return { players:deepCopy(players), ball:deepCopy(ball), arrows:deepCopy(currentArrows) };
+  if(keyframes.length===1) return deepCopy(keyframes[0]);
+  // clamp t para evitar imprecisão de float
+  t = Math.max(0, Math.min(1, t));
+  const segCount = keyframes.length-1;
+  const segT = t * segCount;
+  const seg = Math.min(Math.floor(segT), segCount-1);
+  // clamp localT em [0,1] — evita easeInOut com valor >1 por imprecisão float
+  const localT = Math.max(0, Math.min(1, easeInOut(segT - seg)));
+  const kfA = keyframes[seg], kfB = keyframes[seg+1];
+  const iPlayers = kfA.players.map((p,i)=>lerpPlayer(p,kfB.players[i]||p,localT));
+  const iBall = {
+    rx:lerp(kfA.ball.rx,kfB.ball.rx,localT),
+    ry:lerp(kfA.ball.ry,kfB.ball.ry,localT),
+    visible:kfA.ball.visible||kfB.ball.visible
+  };
+  const iArrows = localT<0.5 ? kfA.arrows : kfB.arrows;
+  return { players:iPlayers, ball:iBall, arrows:iArrows };
+}
+
+// ===================== ANIMATION =====================
+function startAnim() {
+  if(keyframes.length<2){ toast('Adicione pelo menos 2 frames'); return; }
+  // parar qualquer animação em andamento antes de começar nova
+  cancelAnimationFrame(animRAF);
+  animPlaying=true;
+  animStartTime=null;
+  document.getElementById('btn-play').style.display='none';
+  document.getElementById('btn-stop').style.display='block';
+  document.getElementById('play-bar').classList.add('show');
+  document.getElementById('pb-play').textContent='⏸';
+  animRAF = requestAnimationFrame(animLoop);
+}
+
+function animLoop(now) {
+  if(!animPlaying) return;
+  if(!animStartTime) animStartTime=now;
+  const elapsed=now-animStartTime;
+  const t=Math.min(elapsed/animDuration,1);
+  const frame=getInterpolatedFrame(t);
+  render(frame.players,frame.ball,frame.arrows);
+  document.getElementById('pb-scrubber').value=Math.round(t*100);
+  document.getElementById('pb-time').textContent=(elapsed/1000).toFixed(1)+'s';
+  if(t<1){
+    animRAF=requestAnimationFrame(animLoop);
+  } else {
+    animPlaying=false;
+    animRAF=null;
+    document.getElementById('btn-play').style.display='block';
+    document.getElementById('btn-stop').style.display='none';
+    document.getElementById('pb-play').textContent='▶';
+    // garantir que o último frame seja renderizado corretamente
+    const lastFrame=getInterpolatedFrame(1);
+    render(lastFrame.players,lastFrame.ball,lastFrame.arrows);
+  }
+}
+
+function stopAnim() {
+  animPlaying=false;
+  cancelAnimationFrame(animRAF);
+  document.getElementById('btn-play').style.display='block';
+  document.getElementById('btn-stop').style.display='none';
+  document.getElementById('pb-play').textContent='▶';
+  render();
+}
+
+// ===================== KEYFRAMES =====================
+function captureKF() {
+  return { players:deepCopy(players), ball:deepCopy(ball), arrows:deepCopy(currentArrows), zones:deepCopy(zones), connections:deepCopy(connections), labels:deepCopy(labels) };
+}
+
+function addKF() {
+  keyframes.push(captureKF());
+  currentKF=keyframes.length-1;
+  updateKFList();
+  toast('Frame '+(keyframes.length)+' adicionado');
+}
+
+function loadKF(i) {
+  currentKF=i;
+  const kf=keyframes[i];
+  players=deepCopy(kf.players);
+  ball=deepCopy(kf.ball);
+  currentArrows=deepCopy(kf.arrows);
+  zones=deepCopy(kf.zones||[]);
+  connections=deepCopy(kf.connections||[]);
+  labels=deepCopy(kf.labels||[]);
+  updateKFList();
+  updateArrowsList();
+  render();
+}
+
+function updateCurrentKF() {
+  if(currentKF>=0 && currentKF<keyframes.length) {
+    keyframes[currentKF]=captureKF();
+  }
+}
+
+function updateKFList() {
+  const list=document.getElementById('kf-list');
+  list.innerHTML='';
+  keyframes.forEach((kf,i)=>{
+    const el=document.createElement('div');
+    el.className='kf-item'+(i===currentKF?' active':'');
+    el.innerHTML=`<span class="kf-num">${i+1}</span><span class="kf-name">Frame ${i+1}</span><span class="kf-del" data-i="${i}">✕</span>`;
+    el.addEventListener('click',e=>{ if(!e.target.classList.contains('kf-del')) loadKF(i); });
+    list.appendChild(el);
+  });
+  document.querySelectorAll('.kf-del').forEach(btn=>{
+    btn.addEventListener('click',e=>{ e.stopPropagation(); const i=+btn.dataset.i; keyframes.splice(i,1); if(currentKF>=keyframes.length) currentKF=keyframes.length-1; updateKFList(); });
+  });
+}
+
+// ===================== ARROWS =====================
+function updateArrowsList() {
+  const list=document.getElementById('arrows-list');
+  list.innerHTML='';
+  currentArrows.forEach((a,i)=>{
+    const st=ARROW_STYLES[a.type];
+    const el=document.createElement('div');
+    el.className='arr-item';
+    el.innerHTML=`<span style="color:${st.color};font-size:12px;">●</span><span>${st.label} ${i+1}</span><span class="arr-del" data-i="${i}">✕</span>`;
+    list.appendChild(el);
+  });
+  document.querySelectorAll('.arr-del').forEach(btn=>{
+    btn.addEventListener('click',()=>{ currentArrows.splice(+btn.dataset.i,1); updateArrowsList(); updateCurrentKF(); render(); });
+  });
+}
+
+// ===================== HIT TESTS =====================
+// hitPlayer returns 'opp:N' for opponent, N (number) for own team, -1 for miss
+function hitPlayer(cx,cy) {
+  const r=getR()+6;
+  // own team (on top priority)
+  for(let i=players.length-1;i>=0;i--){
+    const dx=px(players[i].rx)-cx, dy=py(players[i].ry)-cy;
+    if(Math.sqrt(dx*dx+dy*dy)<r) return i;
+  }
+  // opponent
+  if(showOpp){
+    for(let i=oppPlayers.length-1;i>=0;i--){
+      const dx=px(oppPlayers[i].rx)-cx, dy=py(oppPlayers[i].ry)-cy;
+      if(Math.sqrt(dx*dx+dy*dy)<r) return 'opp:'+i;
+    }
+  }
+  return -1;
+}
+function hitBall(cx,cy) {
+  if(!ball.visible) return false;
+  const r=getR()*0.55+6;
+  const dx=px(ball.rx)-cx, dy=py(ball.ry)-cy;
+  return Math.sqrt(dx*dx+dy*dy)<r;
+}
+function hitLabel(cx,cy) {
+  for(let i=labels.length-1;i>=0;i--){
+    const lx=px(labels[i].rx), ly=py(labels[i].ry);
+    if(Math.abs(cx-lx)<50 && Math.abs(cy-ly)<12) return i;
+  }
+  return -1;
+}
+function isOppDrag(d){ return typeof d==='string' && d.startsWith('opp:'); }
+function oppDragIdx(d){ return parseInt(d.split(':')[1]); }
+
+// ===================== CANVAS COORDS =====================
+function canvasXY(e) {
+  const rect=canvas.getBoundingClientRect();
+  const scaleX=W/rect.width, scaleY=H/rect.height;
+  const src=e.touches?e.touches[0]:e;
+  return { x:(src.clientX-rect.left)*scaleX, y:(src.clientY-rect.top)*scaleY };
+}
+
+// ===================== INPUT =====================
+function onPointerDown(e) {
+  e.preventDefault();
+  const {x,y}=canvasXY(e);
+  mouseDownPos={x,y}; mouseDownTime=Date.now();
+
+  if(mode==='lineup' || currentTool==='select') {
+    const hit=hitPlayer(x,y);
+    if(hit!==-1 && hit!==null) {
+      dragging=hit; isDragging=false;
+      if(isOppDrag(hit)){
+        const oi=oppDragIdx(hit);
+        dragOffX=px(oppPlayers[oi].rx)-x; dragOffY=py(oppPlayers[oi].ry)-y;
+        mouseDownPlayer=null; // opp players not editable via panel
+      } else {
+        dragOffX=px(players[hit].rx)-x; dragOffY=py(players[hit].ry)-y;
+        mouseDownPlayer=hit;
+      }
+    } else if(hitBall(x,y)) {
+      dragging='ball'; isDragging=false;
+      dragOffX=px(ball.rx)-x; dragOffY=py(ball.ry)-y;
+    } else {
+      mouseDownPlayer=null;
+      // clique no campo vazio no modo lineup: posiciona/move a bola
+      if(mode==='lineup') {
+        ball.rx=Math.max(0.01,Math.min(0.99,toRX(x)));
+        ball.ry=Math.max(0.01,Math.min(0.99,toRY(y)));
+        ball.visible=true;
+        render();
+      }
+    }
+  } else if(currentTool==='ball') {
+    ball.rx=Math.max(0.01,Math.min(0.99,toRX(x)));
+    ball.ry=Math.max(0.01,Math.min(0.99,toRY(y)));
+    ball.visible=true;
+    updateCurrentKF();
+    render();
+  } else if(['arrow-pass','arrow-run','arrow-shot'].includes(currentTool)) {
+    arrowDrawing={ type:currentTool, rx1:toRX(x), ry1:toRY(y), rx2:toRX(x), ry2:toRY(y) };
+  } else if(currentTool==='label') {
+    // check if clicking existing label to drag/select
+    const li = hitLabel(x,y);
+    if(li>=0){
+      dragging='label:'+li; isDragging=false;
+      dragOffX=px(labels[li].rx)-x; dragOffY=py(labels[li].ry)-y;
+      selectedLabelIdx=li; mouseDownPlayer=null;
+    } else {
+      // create new label via prompt
+      const txt = prompt('Texto da anotação:','');
+      if(txt && txt.trim()) {
+        labels.push({ rx:toRX(x), ry:toRY(y), text:txt.trim(), color:activeZoneColor.replace(/[\d.]+\)$/,'1)') });
+        updateCurrentKF(); render();
+      }
+    }
+  } else if(currentTool==='zone-rect' || currentTool==='zone-circle') {
+    zoneDrawing={ type:currentTool==='zone-rect'?'rect':'circle', rx1:toRX(x),ry1:toRY(y),rx2:toRX(x),ry2:toRY(y), color:activeZoneColor };
+  } else if(currentTool==='connect') {
+    connDrawing={ rx1:toRX(x),ry1:toRY(y),rx2:toRX(x),ry2:toRY(y), color:activeZoneColor.replace(/[\d.]+\)$/,'0.9)') };
+  }
+}
+
+function onPointerMove(e) {
+  e.preventDefault();
+  const {x,y}=canvasXY(e);
+  if(dragging!==null) {
+    if(mouseDownPos){ const dx=x-mouseDownPos.x,dy=y-mouseDownPos.y; if(Math.sqrt(dx*dx+dy*dy)>4) isDragging=true; }
+    if(dragging==='ball') {
+      ball.rx=Math.max(0.01,Math.min(0.99,(x+dragOffX-PAD)/FW));
+      ball.ry=Math.max(0.01,Math.min(0.99,(y+dragOffY-PAD)/FH));
+    } else if(typeof dragging==='string' && dragging.startsWith('label:')) {
+      const li=parseInt(dragging.split(':')[1]);
+      labels[li].rx=Math.max(0.01,Math.min(0.99,(x+dragOffX-PAD)/FW));
+      labels[li].ry=Math.max(0.01,Math.min(0.99,(y+dragOffY-PAD)/FH));
+    } else if(isOppDrag(dragging)) {
+      const oi=oppDragIdx(dragging);
+      oppPlayers[oi].rx=Math.max(0.01,Math.min(0.99,(x+dragOffX-PAD)/FW));
+      oppPlayers[oi].ry=Math.max(0.01,Math.min(0.99,(y+dragOffY-PAD)/FH));
+    } else {
+      players[dragging].rx=Math.max(0.01,Math.min(0.99,(x+dragOffX-PAD)/FW));
+      players[dragging].ry=Math.max(0.01,Math.min(0.99,(y+dragOffY-PAD)/FH));
+    }
+    render();
+  } else if(arrowDrawing) {
+    arrowDrawing.rx2=toRX(x); arrowDrawing.ry2=toRY(y);
+    render();
+  } else if(zoneDrawing) {
+    zoneDrawing.rx2=toRX(x); zoneDrawing.ry2=toRY(y);
+    render();
+  } else if(connDrawing) {
+    connDrawing.rx2=toRX(x); connDrawing.ry2=toRY(y);
+    render();
+  } else {
+    const hit=hitPlayer(x,y)||(hitBall(x,y)?'ball':null);
+    const hovering = (hit!==null && hit!==-1);
+    canvas.style.cursor=hovering?'grab':'default';
+    if(['arrow-pass','arrow-run','arrow-shot'].includes(currentTool)) canvas.style.cursor='crosshair';
+    if(currentTool==='ball') canvas.style.cursor='cell';
+  }
+}
+
+function onPointerUp(e) {
+  const elapsed=Date.now()-mouseDownTime;
+  if(arrowDrawing) {
+    const {x,y}=canvasXY(e);
+    arrowDrawing.rx2=toRX(x); arrowDrawing.ry2=toRY(y);
+    const dx=px(arrowDrawing.rx2)-px(arrowDrawing.rx1), dy=py(arrowDrawing.ry2)-py(arrowDrawing.ry1);
+    if(Math.sqrt(dx*dx+dy*dy)>15) {
+      currentArrows.push({...arrowDrawing});
+      updateArrowsList();
+      updateCurrentKF();
+    }
+    arrowDrawing=null;
+    render(); return;
+  }
+  if(zoneDrawing) {
+    const {x,y}=canvasXY(e);
+    zoneDrawing.rx2=toRX(x); zoneDrawing.ry2=toRY(y);
+    const dx=px(zoneDrawing.rx2)-px(zoneDrawing.rx1), dy=py(zoneDrawing.ry2)-py(zoneDrawing.ry1);
+    if(Math.sqrt(dx*dx+dy*dy)>20) { zones.push({...zoneDrawing}); updateCurrentKF(); }
+    zoneDrawing=null; render(); return;
+  }
+  if(connDrawing) {
+    const {x,y}=canvasXY(e);
+    connDrawing.rx2=toRX(x); connDrawing.ry2=toRY(y);
+    const dx=px(connDrawing.rx2)-px(connDrawing.rx1), dy=py(connDrawing.ry2)-py(connDrawing.ry1);
+    if(Math.sqrt(dx*dx+dy*dy)>15) { connections.push({...connDrawing}); updateCurrentKF(); }
+    connDrawing=null; render(); return;
+  }
+  if(!isDragging && mouseDownPlayer!==null && elapsed<300) {
+    if(mode==='lineup') selectPlayer(mouseDownPlayer);
+  }
+  if(isDragging && dragging!==null) { updateCurrentKF(); saveState(); }
+  dragging=null; isDragging=false;
+  render();
+}
+
+canvas.addEventListener('mousedown',onPointerDown);
+canvas.addEventListener('mousemove',onPointerMove);
+canvas.addEventListener('mouseup',onPointerUp);
+canvas.addEventListener('mouseleave',()=>{ if(arrowDrawing){arrowDrawing=null;render();} dragging=null;isDragging=false; });
+canvas.addEventListener('touchstart',onPointerDown,{passive:false});
+canvas.addEventListener('touchmove',onPointerMove,{passive:false});
+canvas.addEventListener('touchend',onPointerUp,{passive:false});
+
+// ===================== SELECT PLAYER =====================
+function selectPlayer(idx) {
+  selectedIdx=idx;
+  render();
+  updateRightPanel();
+}
+
+function updateRightPanel() {
+  const edit=document.getElementById('edit-section');
+  const hint=document.getElementById('edit-hint');
+  if(selectedIdx===null){ edit.classList.add('dim'); hint.style.display='block'; }
+  else {
+    edit.classList.remove('dim'); hint.style.display='none';
+    const p=players[selectedIdx];
+    const av=document.getElementById('edit-avatar');
+    const c=p.isGK?'#f5a623':teamColor;
+    av.style.background=c; av.style.color=lum(c)>145?'#111':'#fff';
+    av.textContent=p.number;
+    document.getElementById('edit-pos').textContent=POS_LABELS[selectedIdx]||'Jogador';
+    document.getElementById('edit-name').value=p.name;
+    document.getElementById('edit-num').value=p.number;
+  }
+  updatePlayerList();
+}
+
+function updatePlayerList() {
+  const list=document.getElementById('player-list');
+  list.innerHTML='';
+  players.forEach((p,i)=>{
+    const c=p.isGK?'#f5a623':teamColor;
+    const el=document.createElement('div');
+    el.className='pl-item'+(i===selectedIdx?' sel':'');
+    el.innerHTML=`<div class="pl-dot" style="background:${c};color:${lum(c)>145?'#111':'#fff'}">${p.number}</div><div class="pl-name">${p.name}</div><div class="pl-pos">${POS_LABELS[i]||''}</div>`;
+    el.addEventListener('click',()=>selectPlayer(i));
+    list.appendChild(el);
+  });
+}
+
+// ===================== MODE SWITCH =====================
+document.querySelectorAll('.mtab').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('.mtab').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    mode=btn.dataset.mode;
+    document.getElementById('ls-lineup').style.display=mode==='lineup'?'':'none';
+    document.getElementById('ls-play').style.display=mode==='play'?'':'none';
+    document.getElementById('rs-lineup').style.display=mode==='lineup'?'':'none';
+    document.getElementById('rs-play').style.display=mode==='play'?'':'none';
+    if(mode==='play' && keyframes.length===0) {
+      // auto-capture primeiro frame
+      keyframes.push(captureKF()); currentKF=0; updateKFList();
+    }
+    selectedIdx=null; render(); updateRightPanel();
+  });
+});
+
+// ===================== TOOL SELECTION =====================
+document.querySelectorAll('.tool-btn').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('.tool-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    currentTool=btn.dataset.tool;
+  });
+});
+
+// Zone/label color swatches
+document.querySelectorAll('#zone-swatches .swatch').forEach(sw=>{
+  sw.addEventListener('click',()=>{
+    document.querySelectorAll('#zone-swatches .swatch').forEach(s=>s.classList.remove('active'));
+    sw.classList.add('active');
+    activeZoneColor=sw.dataset.color;
+  });
+});
+
+// ===================== FORMATION =====================
+document.querySelectorAll('.f-btn').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('.f-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    currentFormation=btn.dataset.f;
+    initPlayers(currentFormation);
+    initOppPlayers(oppFormation);
+    selectedIdx=null; keyframes=[]; currentKF=-1; currentArrows=[];
+    render(); updateRightPanel(); updateKFList(); saveState();
+  });
+});
+
+// ===================== COLORS =====================
+document.getElementById('colorTeam').addEventListener('input',e=>{ teamColor=e.target.value; render(); updateRightPanel(); saveState(); });
+document.getElementById('colorOpp').addEventListener('input',e=>{ oppColor=e.target.value; render(); saveState(); });
+document.getElementById('teamName').addEventListener('input',()=>saveState());
+
+// ===================== OPPONENT =====================
+document.getElementById('btn-show-opp').addEventListener('click',()=>{
+  showOpp=!showOpp;
+  document.getElementById('btn-show-opp').textContent=showOpp?'👥 Ocultar adversário':'👥 Mostrar adversário';
+  // show/hide opp formation grid
+  const grid=document.getElementById('opp-formation-grid');
+  const hint=document.getElementById('opp-hint');
+  grid.style.display=showOpp?'grid':'none';
+  hint.style.display=showOpp?'none':'block';
+  render();
+});
+
+// Opponent formation buttons
+document.querySelectorAll('.f-btn-opp').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('.f-btn-opp').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    oppFormation=btn.dataset.f;
+    initOppPlayers(oppFormation);
+    render(); saveState();
+  });
+});
+
+// ===================== RESET =====================
+document.getElementById('btn-reset').addEventListener('click',()=>{
+  if(!confirm('Resetar nomes e posições?')) return;
+  initPlayers(currentFormation); initOppPlayers(oppFormation); selectedIdx=null; keyframes=[]; currentKF=-1; currentArrows=[];
+  render(); updateRightPanel(); updateKFList(); toast('Escalação resetada');
+});
+
+// ===================== APPLY EDIT =====================
+document.getElementById('btn-apply').addEventListener('click',()=>{
+  if(selectedIdx===null) return;
+  const name=document.getElementById('edit-name').value.trim();
+  const num=document.getElementById('edit-num').value.trim();
+  if(name) players[selectedIdx].name=name;
+  if(num) players[selectedIdx].number=num;
+  render(); updateRightPanel(); saveState(); toast('Jogador atualizado');
+});
+document.getElementById('edit-name').addEventListener('keydown',e=>{ if(e.key==='Enter') document.getElementById('btn-apply').click(); });
+
+// ===================== KEYFRAME BUTTONS =====================
+document.getElementById('btn-add-kf').addEventListener('click',()=>{ updateCurrentKF(); addKF(); });
+document.getElementById('btn-play').addEventListener('click',startAnim);
+document.getElementById('btn-stop').addEventListener('click',stopAnim);
+document.getElementById('btn-clear-arrows').addEventListener('click',()=>{ currentArrows=[]; zones=[]; connections=[]; labels=[]; updateArrowsList(); updateCurrentKF(); render(); toast('Anotações limpas'); });
+
+// ===================== PLAY BAR =====================
+document.getElementById('pb-play').addEventListener('click',()=>{
+  if(animPlaying){ stopAnim(); } else { startAnim(); }
+});
+document.getElementById('pb-stop').addEventListener('click',stopAnim);
+document.getElementById('pb-scrubber').addEventListener('input',e=>{
+  const t=+e.target.value/100;
+  const frame=getInterpolatedFrame(t);
+  render(frame.players,frame.ball,frame.arrows);
+  document.getElementById('pb-time').textContent=(t*animDuration/1000).toFixed(1)+'s';
+});
+
+// ===================== ANIM CONTROLS =====================
+document.getElementById('anim-duration').addEventListener('input',e=>{
+  animDuration=parseFloat(e.target.value)*1000;
+  document.getElementById('dur-val').textContent=e.target.value+'s';
+});
+document.getElementById('gif-fps').addEventListener('input',e=>{
+  gifFps=+e.target.value;
+  document.getElementById('fps-val').textContent=e.target.value;
+});
+
+// ===================== EXPORT PNG =====================
+document.getElementById('btn-export-png').addEventListener('click',()=>{
+  const ec=document.getElementById('export-canvas');
+  const scale=2;
+  ec.width=W*scale; ec.height=H*scale;
+  const ec2=ec.getContext('2d');
+  ec2.scale(scale,scale);
+  // render ao ec2: tricky, usamos offscreen
+  const off=document.createElement('canvas');
+  off.width=W; off.height=H;
+  const octx=off.getContext('2d');
+  // desenhar tudo no offscreen via render
+  const origCtx=ctx;
+  // patch: draw to offscreen
+  drawField(octx);
+  if(showOpp) oppPlayers.forEach(p=>drawPlayer(p,oppColor,false,octx));  // export: no selection
+  players.forEach((p,i)=>drawPlayer(p,teamColor,false,octx));
+  if(ball.visible) drawBall(px(ball.rx),py(ball.ry),octx);
+  currentArrows.forEach(a=>drawArrow(a,octx,1));
+  ec2.drawImage(off,0,0);
+  const tn=document.getElementById('teamName').value;
+  ec2.fillStyle='rgba(0,0,0,0.55)'; ec2.fillRect(0,0,W,20);
+  ec2.fillStyle='#fff'; ec2.font='bold 11px -apple-system,sans-serif';
+  ec2.textAlign='left'; ec2.textBaseline='middle'; ec2.fillText(tn,8,10);
+  ec2.textAlign='right'; ec2.fillText('Formação: '+currentFormation,W-8,10);
+  const link=document.createElement('a'); link.download='escalacao.png'; link.href=ec.toDataURL(); link.click();
+  toast('PNG exportado!');
+});
+
+// ===================== EXPORT GIF (encoder puro JS, sem dependência) =====================
+// GIF encoder minimalista embutido — suporte a até 256 cores por frame
+const GIFEncoder = (() => {
+  // Quantização simples: reduz para paleta de 256 cores usando mediana cortada
+  function quantize(data, w, h) {
+    // Coleta cores únicas (amostragem se muitas)
+    const pixels = [];
+    const step = Math.max(1, Math.floor((w * h) / 8000));
+    for (let i = 0; i < w * h; i += step) {
+      const o = i * 4;
+      pixels.push([data[o], data[o+1], data[o+2]]);
+    }
+    // Median cut
+    function cut(bucket) {
+      if (bucket.length <= 1) return [bucket];
+      let rMin=255,rMax=0,gMin=255,gMax=0,bMin=255,bMax=0;
+      for (const [r,g,b] of bucket) {
+        if(r<rMin)rMin=r; if(r>rMax)rMax=r;
+        if(g<gMin)gMin=g; if(g>gMax)gMax=g;
+        if(b<bMin)bMin=b; if(b>bMax)bMax=b;
+      }
+      const rRange=rMax-rMin, gRange=gMax-gMin, bRange=bMax-bMin;
+      const ch = rRange>=gRange&&rRange>=bRange?0:gRange>=bRange?1:2;
+      bucket.sort((a,b)=>a[ch]-b[ch]);
+      const mid=Math.floor(bucket.length/2);
+      return [bucket.slice(0,mid), bucket.slice(mid)];
+    }
+    let buckets = [pixels];
+    while (buckets.length < 128) {
+      let largest = buckets.reduce((a,b)=>b.length>a.length?b:a);
+      const idx = buckets.indexOf(largest);
+      const parts = cut(largest);
+      buckets.splice(idx,1,...parts);
+      if (parts.length < 2) break;
+    }
+    const palette = buckets.map(b => {
+      const avg = [0,0,0];
+      for(const p of b){avg[0]+=p[0];avg[1]+=p[1];avg[2]+=p[2];}
+      return avg.map(v=>Math.round(v/b.length));
+    });
+    while(palette.length < 256) palette.push([0,0,0]);
+    return palette.slice(0,256);
+  }
+
+  function nearestColor(r,g,b,palette,cache) {
+    const key=(r>>2)<<12|((g>>2)<<6)|(b>>2);
+    if(cache[key]!==undefined) return cache[key];
+    let best=0, bestD=Infinity;
+    for(let i=0;i<palette.length;i++){
+      const dr=r-palette[i][0],dg=g-palette[i][1],db=b-palette[i][2];
+      const d=dr*dr+dg*dg+db*db;
+      if(d<bestD){bestD=d;best=i;}
+    }
+    cache[key]=best;
+    return best;
+  }
+
+  // LZW compress
+  function lzwEncode(indices, colorDepth) {
+    const clearCode = 1 << colorDepth;
+    const eofCode = clearCode + 1;
+    let codeSize = colorDepth + 1;
+    let maxCode = (1 << codeSize);
+    const table = new Map();
+    const out = [];
+    let buf = 0, bufBits = 0;
+
+    function emit(code) {
+      buf |= code << bufBits;
+      bufBits += codeSize;
+      while(bufBits >= 8) { out.push(buf & 0xff); buf >>= 8; bufBits -= 8; }
+    }
+
+    function reset() {
+      table.clear();
+      for(let i=0;i<clearCode;i++) table.set(String(i), i);
+      codeSize = colorDepth + 1;
+      maxCode = (1 << codeSize);
+      nextCode = eofCode + 1;
+    }
+
+    let nextCode = eofCode + 1;
+    reset();
+    emit(clearCode);
+
+    let str = String(indices[0]);
+    for(let i=1;i<indices.length;i++){
+      const c = String(indices[i]);
+      const sc = str + ',' + c;
+      if(table.has(sc)){
+        str = sc;
+      } else {
+        emit(table.get(str));
+        if(nextCode < 4096){
+          table.set(sc, nextCode++);
+          if(nextCode > maxCode && codeSize < 12){ codeSize++; maxCode = 1<<codeSize; }
+        } else {
+          emit(clearCode); reset();
+        }
+        str = c;
+      }
+    }
+    emit(table.get(str));
+    emit(eofCode);
+    if(bufBits>0) out.push(buf & 0xff);
+    return out;
+  }
+
+  function writeUint16LE(arr, val) { arr.push(val & 0xff, (val>>8) & 0xff); }
+
+  function encodeFrame(imgData, w, h, palette, delay, isFirst) {
+    const bytes = [];
+    // Graphic Control Extension
+    bytes.push(0x21, 0xF9, 0x04, 0x00);
+    writeUint16LE(bytes, Math.round(delay/10)); // delay in 1/100s
+    bytes.push(0x00, 0x00);
+
+    // Image Descriptor
+    bytes.push(0x2C);
+    writeUint16LE(bytes,0); writeUint16LE(bytes,0);
+    writeUint16LE(bytes,w); writeUint16LE(bytes,h);
+    // local color table flag
+    bytes.push(0x80 | 7); // 256 colors
+
+    // Local color table
+    for(const [r,g,b] of palette) bytes.push(r,g,b);
+    // pad to 256
+    for(let i=palette.length;i<256;i++) bytes.push(0,0,0);
+
+    // Index pixels
+    const cache = {};
+    const indices = new Uint8Array(w*h);
+    for(let i=0;i<w*h;i++){
+      const o=i*4;
+      indices[i]=nearestColor(imgData[o],imgData[o+1],imgData[o+2],palette,cache);
+    }
+
+    // LZW
+    const colorDepth = 8;
+    bytes.push(colorDepth);
+    const lzw = lzwEncode(indices, colorDepth);
+    // Write in sub-blocks of max 255 bytes
+    let pos=0;
+    while(pos<lzw.length){
+      const chunk=Math.min(255,lzw.length-pos);
+      bytes.push(chunk);
+      for(let i=0;i<chunk;i++) bytes.push(lzw[pos++]);
+    }
+    bytes.push(0x00); // block terminator
+    return bytes;
+  }
+
+  return {
+    encode(frames, w, h, fps) {
+      const delay = Math.round(1000/fps);
+      const bytes = [];
+      // Header
+      bytes.push(0x47,0x49,0x46,0x38,0x39,0x61); // GIF89a
+      writeUint16LE(bytes,w); writeUint16LE(bytes,h);
+      bytes.push(0x70,0x00,0x00); // global color table flag off, bg=0, aspect=0
+      // Netscape loop extension
+      bytes.push(0x21,0xFF,0x0B);
+      for(const c of 'NETSCAPE2.0') bytes.push(c.charCodeAt(0));
+      bytes.push(0x03,0x01,0x00,0x00,0x00);
+
+      for(let fi=0;fi<frames.length;fi++){
+        const {data,palette} = frames[fi];
+        const fb = encodeFrame(data,w,h,palette,delay,fi===0);
+        for(const b of fb) bytes.push(b);
+      }
+      bytes.push(0x3B); // GIF trailer
+      return new Uint8Array(bytes);
+    }
+  };
+})();
+
+document.getElementById('btn-export-gif').addEventListener('click', async () => {
+  if(keyframes.length<2){ toast('Adicione pelo menos 2 frames para exportar GIF'); return; }
+
+  const btn = document.getElementById('btn-export-gif');
+  btn.textContent = '⏳ Gerando...';
+  btn.disabled = true;
+
+  await new Promise(r => setTimeout(r, 30)); // deixa UI atualizar
+
+  const scale = 1; // usar 1x para performance — GIF não precisa de @2x
+  const gw = Math.round(W * scale), gh = Math.round(H * scale);
+  const totalFrames = Math.round(animDuration / 1000 * gifFps);
+  const off = document.createElement('canvas');
+  off.width = gw; off.height = gh;
+  const octx = off.getContext('2d');
+  if(scale !== 1) octx.scale(scale, scale);
+
+  const gifFrames = [];
+
+  for(let f=0; f<=totalFrames; f++) {
+    const t = f / totalFrames;
+    const frame = getInterpolatedFrame(t);
+    drawField(octx);
+    if(showOpp) oppPlayers.forEach(p=>drawPlayer(p,oppColor,false,octx));
+    frame.players.forEach((p,i)=>drawPlayer(p,teamColor,false,octx));
+    if(frame.ball.visible) drawBall(px(frame.ball.rx),py(frame.ball.ry),octx);
+    frame.arrows.forEach(a=>drawArrow(a,octx,1));
+    const imgData = octx.getImageData(0,0,gw,gh);
+    const palette = quantize(imgData.data, gw, gh);
+    gifFrames.push({ data: imgData.data, palette });
+
+    // yield para não travar a UI a cada 5 frames
+    if(f % 5 === 0) await new Promise(r => setTimeout(r, 0));
+  }
+
+  const gif = GIFEncoder.encode(gifFrames, gw, gh, gifFps);
+  const blob = new Blob([gif], {type:'image/gif'});
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.download = 'jogada.gif';
+  link.href = url;
+  link.click();
+  setTimeout(()=>URL.revokeObjectURL(url), 5000);
+
+  btn.textContent = '⬇ GIF';
+  btn.disabled = false;
+  toast('GIF exportado!');
+});
+
+// ===================== PLAYS LIBRARY =====================
+function savePlaysToStorage() {
+  try { localStorage.setItem('eumaestro_plays', JSON.stringify(playsLibrary)); } catch(e){}
+}
+function loadPlaysFromStorage() {
+  try { const r=localStorage.getItem('eumaestro_plays'); if(r) playsLibrary=JSON.parse(r); } catch(e){}
+}
+
+function updatePlaysList() {
+  const list=document.getElementById('plays-list');
+  if(!list) return;
+  if(playsLibrary.length===0){ list.innerHTML='<div class="plays-empty">Nenhuma jogada salva.</div>'; return; }
+  list.innerHTML='';
+  playsLibrary.forEach((play,i)=>{
+    const el=document.createElement('div');
+    el.className='play-item'+(i===activePLayIdx?' active':'');
+    const kfCount = play.keyframes ? play.keyframes.length : 0;
+    el.innerHTML=`
+      <span class="play-icon">📋</span>
+      <div class="play-info">
+        <div class="play-name">${play.name}</div>
+        <div class="play-meta">${play.formation} · ${kfCount} frame${kfCount!==1?'s':''}</div>
+      </div>
+      <span class="play-del" data-i="${i}" title="Excluir">✕</span>`;
+    el.addEventListener('click',ev=>{
+      if(ev.target.classList.contains('play-del')) return;
+      loadPlay(i);
+    });
+    list.appendChild(el);
+  });
+  document.querySelectorAll('.play-del').forEach(btn=>{
+    btn.addEventListener('click',ev=>{
+      ev.stopPropagation();
+      const i=+btn.dataset.i;
+      playsLibrary.splice(i,1);
+      if(activePLayIdx===i) activePLayIdx=-1;
+      else if(activePLayIdx>i) activePLayIdx--;
+      updatePlaysList(); savePlaysToStorage(); toast('Jogada excluída');
+    });
+  });
+}
+
+function savePlay() {
+  const nameEl=document.getElementById('play-name-input');
+  const name=(nameEl.value||'').trim();
+  if(!name){ toast('Digite um nome'); return; }
+  updateCurrentKF();
+  const play={
+    name, formation:currentFormation, oppFormation,
+    players:deepCopy(players), oppPlayers:deepCopy(oppPlayers),
+    ball:deepCopy(ball), keyframes:deepCopy(keyframes),
+    arrows:deepCopy(currentArrows), zones:deepCopy(zones),
+    connections:deepCopy(connections), labels:deepCopy(labels),
+    teamColor, oppColor
+  };
+  playsLibrary.push(play);
+  activePLayIdx=playsLibrary.length-1;
+  nameEl.value='';
+  updatePlaysList(); savePlaysToStorage(); toast('Jogada salva!');
+}
+
+function loadPlay(i) {
+  const play=playsLibrary[i];
+  activePLayIdx=i;
+  currentFormation=play.formation; oppFormation=play.oppFormation||currentFormation;
+  document.querySelectorAll('.f-btn').forEach(b=>b.classList.toggle('active',b.dataset.f===currentFormation));
+  document.querySelectorAll('.f-btn-opp').forEach(b=>b.classList.toggle('active',b.dataset.f===oppFormation));
+  players=deepCopy(play.players); oppPlayers=deepCopy(play.oppPlayers);
+  ball=deepCopy(play.ball);
+  keyframes=deepCopy(play.keyframes); currentKF=keyframes.length-1;
+  currentArrows=deepCopy(play.arrows||[]); zones=deepCopy(play.zones||[]);
+  connections=deepCopy(play.connections||[]); labels=deepCopy(play.labels||[]);
+  if(play.teamColor){ teamColor=play.teamColor; document.getElementById('colorTeam').value=teamColor; }
+  if(play.oppColor){ oppColor=play.oppColor; document.getElementById('colorOpp').value=oppColor; }
+  selectedIdx=null;
+  updatePlaysList(); updateKFList(); updateArrowsList(); render(); updateRightPanel();
+  toast('Jogada carregada: '+play.name);
+}
+
+document.getElementById('btn-save-play').addEventListener('click', savePlay);
+document.getElementById('play-name-input').addEventListener('keydown',e=>{ if(e.key==='Enter') savePlay(); });
+
+// ===================== SHARE =====================
+function saveState() {
+  try {
+    const state={ f:currentFormation, of:oppFormation, tc:teamColor, oc:oppColor, tn:document.getElementById('teamName').value, pl:players.map(p=>({n:p.name,num:p.number})), ball:ball, kf:keyframes };
+    localStorage.setItem('escalacao_v2',JSON.stringify(state));
+  } catch(e){}
+}
+function getShareLink() {
+  const state={ f:currentFormation, tc:teamColor, oc:oppColor, tn:document.getElementById('teamName').value, pl:players.map(p=>({n:p.name,num:p.number})) };
+  return location.href.split('#')[0]+'#'+btoa(JSON.stringify(state));
+}
+function loadState() {
+  try {
+    const hash=location.hash.slice(1);
+    if(hash){ applyState(JSON.parse(atob(hash))); return true; }
+  } catch(e){}
+  try {
+    const raw=localStorage.getItem('escalacao_v2');
+    if(raw){ const s=JSON.parse(raw); applyState(s); if(s.ball) ball=s.ball; if(s.kf) { keyframes=s.kf; currentKF=keyframes.length-1; } return true; }
+  } catch(e){}
+  return false;
+}
+function applyState(s) {
+  currentFormation=s.f||'4-4-2'; teamColor=s.tc||'#3ecf82'; oppColor=s.oc||'#e84040';
+  document.getElementById('colorTeam').value=teamColor;
+  document.getElementById('colorOpp').value=oppColor;
+  document.getElementById('teamName').value=s.tn||'Meu Time';
+  document.querySelectorAll('.f-btn').forEach(b=>b.classList.toggle('active',b.dataset.f===currentFormation));
+  initPlayers(currentFormation);
+  if(s.of) oppFormation=s.of;
+  initOppPlayers(oppFormation);
+  if(s.pl) s.pl.forEach((p,i)=>{ if(players[i]){ players[i].name=p.n; players[i].number=p.num; } });
+}
+document.getElementById('btn-share').addEventListener('click',()=>{
+  saveState();
+  navigator.clipboard.writeText(getShareLink()).then(()=>toast('Link copiado!')).catch(()=>toast('Estado salvo!'));
+});
+canvas.addEventListener('mouseup',saveState);
+canvas.addEventListener('touchend',saveState);
+
+// ===================== TOAST =====================
+function toast(msg) {
+  const el=document.getElementById('toast');
+  el.textContent=msg; el.classList.add('show');
+  clearTimeout(toast._t); toast._t=setTimeout(()=>el.classList.remove('show'),2200);
+}
+
+// ===================== INIT =====================
+if(!loadState()) { initPlayers(currentFormation); initOppPlayers(oppFormation); }
+loadPlaysFromStorage();
+updatePlaysList();
+window.addEventListener('resize',resize);
+setTimeout(resize,50);
+updateRightPanel();
+updateKFList();
+</script>
+</body>
+</html>
